@@ -35,8 +35,12 @@ defmodule CompoundKeysTest do
 
   test "cancel/2" do
     Honeydew.suspend(Book.ocr_queue())
-    {:ok, %Book{}} = %Book{author: "Neil Stephenson", title: "Anathem", from: self()} |> Repo.insert()
-    {:ok, %Book{}} = %Book{author: "Issac Asimov", title: "Rendezvous with Rama", from: self()} |> Repo.insert()
+
+    {:ok, %Book{}} =
+      %Book{author: "Neil Stephenson", title: "Anathem", from: self()} |> Repo.insert()
+
+    {:ok, %Book{}} =
+      %Book{author: "Issac Asimov", title: "Rendezvous with Rama", from: self()} |> Repo.insert()
 
     cancel_keys = [author: "Issac Asimov", title: "Rendezvous with Rama"]
     Honeydew.cancel(cancel_keys, Book.ocr_queue())
@@ -47,7 +51,9 @@ defmodule CompoundKeysTest do
   end
 
   test "support inter-job persistent state (retry count, etc)" do
-    {:ok, %Book{}} = %Book{author: "Hugh D. Young", title: "University Physics", from: self(), should_fail: true} |> Repo.insert()
+    {:ok, %Book{}} =
+      %Book{author: "Hugh D. Young", title: "University Physics", from: self(), should_fail: true}
+      |> Repo.insert()
 
     primary_keys = [author: "Hugh D. Young", title: "University Physics"]
 

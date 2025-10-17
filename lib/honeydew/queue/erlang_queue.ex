@@ -12,12 +12,18 @@ defmodule Honeydew.Queue.ErlangQueue do
 
   @impl true
   def validate_args!([]), do: :ok
-  def validate_args!(args), do: raise ArgumentError, "You provided arguments (#{inspect args}) to the #{__MODULE__} queue, it's expecting an empty list, or just the bare module."
+
+  def validate_args!(args),
+    do:
+      raise(
+        ArgumentError,
+        "You provided arguments (#{inspect(args)}) to the #{__MODULE__} queue, it's expecting an empty list, or just the bare module."
+      )
 
   @impl true
   def init(_name, []) do
     # {pending, in_progress}
-    {:ok, {:queue.new, Map.new}}
+    {:ok, {:queue.new(), Map.new()}}
   end
 
   #
@@ -26,7 +32,7 @@ defmodule Honeydew.Queue.ErlangQueue do
 
   @impl true
   def enqueue(job, {pending, in_progress}) do
-    job = %{job | private: :erlang.unique_integer}
+    job = %{job | private: :erlang.unique_integer()}
     {{:queue.in(job, pending), in_progress}, job}
   end
 
@@ -35,6 +41,7 @@ defmodule Honeydew.Queue.ErlangQueue do
     case :queue.out(pending) do
       {:empty, _pending} ->
         {:empty, state}
+
       {{:value, job}, pending} ->
         {job, {pending, Map.put(in_progress, job.private, job)}}
     end
@@ -60,30 +67,35 @@ defmodule Honeydew.Queue.ErlangQueue do
 
   @impl true
   def status({pending, in_progress}) do
-    %{count: :queue.len(pending) + map_size(in_progress),
-      in_progress: map_size(in_progress)}
+    %{count: :queue.len(pending) + map_size(in_progress), in_progress: map_size(in_progress)}
   end
 
   @impl true
   def filter({pending, in_progress}, function) do
-    (function |> :queue.filter(pending) |> :queue.to_list) ++
-      (in_progress |> Map.values |> Enum.filter(function))
+    (function |> :queue.filter(pending) |> :queue.to_list()) ++
+      (in_progress |> Map.values() |> Enum.filter(function))
   end
 
   @impl true
   def cancel(%Job{private: private}, {pending, in_progress}) do
     filter = fn
-      %Job{private: ^private} -> false;
+      %Job{private: ^private} -> false
       _ -> true
     end
 
     new_pending = :queue.filter(filter, pending)
 
-    reply = cond do
-      :queue.len(pending) > :queue.len(new_pending) -> :ok
-      in_progress |> Map.values |> Enum.filter(&(!filter.(&1))) |> Enum.count > 0 -> {:error, :in_progress}
-      true -> {:error, :not_found}
-    end
+    reply =
+      cond do
+        :queue.len(pending) > :queue.len(new_pending) ->
+          :ok
+
+        in_progress |> Map.values() |> Enum.filter(&(!filter.(&1))) |> Enum.count() > 0 ->
+          {:error, :in_progress}
+
+        true ->
+          {:error, :not_found}
+      end
 
     {reply, {new_pending, in_progress}}
   end

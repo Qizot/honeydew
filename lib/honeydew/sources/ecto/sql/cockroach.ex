@@ -57,7 +57,6 @@ if Code.ensure_loaded?(Ecto) do
       RETURNING #{state.lock_field}"
     end
 
-
     @impl true
     def status(state) do
       "SELECT COUNT(IF(#{state.lock_field} IS NOT NULL, 1, NULL)) AS count,
@@ -85,6 +84,7 @@ if Code.ensure_loaded?(Ecto) do
     @impl true
     def filter(state, :abandoned) do
       keys_fragment = Enum.join(state.key_fields, ", ")
+
       "SELECT #{keys_fragment} FROM #{state.table} WHERE #{state.lock_field} = #{EctoSource.abandoned()}"
     end
 

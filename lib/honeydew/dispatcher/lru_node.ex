@@ -7,12 +7,12 @@ defmodule Honeydew.Dispatcher.LRUNode do
 
   def init do
     # {node_queue, node -> lrus}
-    {:ok, {:queue.new, Map.new}}
+    {:ok, {:queue.new(), Map.new()}}
   end
 
   def available?({_node_queue, lrus}) do
     lrus
-    |> Map.values
+    |> Map.values()
     |> Enum.any?(&LRU.available?/1)
   end
 
@@ -23,14 +23,15 @@ defmodule Honeydew.Dispatcher.LRUNode do
       lrus
       |> Map.get(node)
       |> case do
-           nil ->
-             # this node isn't currently known
-             {:ok, lru} = LRU.init
-             {:queue.in(node, node_queue), lru}
-           lru ->
-             # there's already at least one worker from this node present
-             {node_queue, lru}
-         end
+        nil ->
+          # this node isn't currently known
+          {:ok, lru} = LRU.init()
+          {:queue.in(node, node_queue), lru}
+
+        lru ->
+          # there's already at least one worker from this node present
+          {node_queue, lru}
+      end
 
     {node_queue, Map.put(lrus, node, LRU.check_in(worker, lru))}
   end
@@ -44,8 +45,9 @@ defmodule Honeydew.Dispatcher.LRUNode do
       else
         {worker, {:queue.in(node, node_queue), Map.put(lrus, node, lru)}}
       end
-    else _ ->
-      {nil, state}
+    else
+      _ ->
+        {nil, state}
     end
   end
 
@@ -59,7 +61,8 @@ defmodule Honeydew.Dispatcher.LRUNode do
       else
         {:queue.filter(&(&1 != node), node_queue), Map.delete(lrus, node)}
       end
-    else _ ->
+    else
+      _ ->
         # this means that we've been asked to remove a worker we don't know about
         # this should never happen :o
         {node_queue, lrus}
@@ -72,6 +75,7 @@ defmodule Honeydew.Dispatcher.LRUNode do
 
   # for testing
   defp worker_node({_worker, node}), do: node
+
   defp worker_node(worker) do
     :erlang.node(worker)
   end

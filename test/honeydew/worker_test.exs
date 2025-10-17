@@ -7,8 +7,8 @@ defmodule Honeydew.WorkerTest do
 
   defmodule WorkerWithBadInit do
     @behaviour Honeydew.Worker
-    def init(:raise), do: raise "Boom"
-    def init(:throw), do: throw :boom
+    def init(:raise), do: raise("Boom")
+    def init(:throw), do: throw(:boom)
     def init(:bad), do: :bad
     def init(:ok), do: {:ok, %{}}
   end
@@ -27,7 +27,7 @@ defmodule Honeydew.WorkerTest do
     Process.sleep(100)
 
     workers
-    |> Map.keys
+    |> Map.keys()
     |> Enum.each(fn w -> assert not Process.alive?(w) end)
   end
 
@@ -40,7 +40,10 @@ defmodule Honeydew.WorkerTest do
 
       assert_receive {:honeydew_crash_log, event}
       assert {:warn, _, {Logger, msg, _timestamp, metadata}} = event
-      assert msg =~ ~r/#{inspect(WorkerWithBadInit)}.init\/1 must return \{:ok, .* but raised #{inspect(expected_error)}/
+
+      assert msg =~
+               ~r/#{inspect(WorkerWithBadInit)}.init\/1 must return \{:ok, .* but raised #{inspect(expected_error)}/
+
       assert {^expected_error, stacktrace} = Keyword.fetch!(metadata, :honeydew_crash_reason)
       assert is_list(stacktrace)
     end
@@ -50,7 +53,10 @@ defmodule Honeydew.WorkerTest do
 
       assert_receive {:honeydew_crash_log, event}
       assert {:warn, _, {Logger, msg, _timestamp, metadata}} = event
-      assert msg =~ ~r/#{inspect(WorkerWithBadInit)}.init\/1 must return \{:ok, .* but threw #{inspect(:boom)}/
+
+      assert msg =~
+               ~r/#{inspect(WorkerWithBadInit)}.init\/1 must return \{:ok, .* but threw #{inspect(:boom)}/
+
       assert {{:nocatch, :boom}, stacktrace} = Keyword.fetch!(metadata, :honeydew_crash_reason)
       assert is_list(stacktrace)
     end
@@ -60,7 +66,10 @@ defmodule Honeydew.WorkerTest do
 
       assert_receive {:honeydew_crash_log, event}
       assert {:warn, _, {Logger, msg, _timestamp, metadata}} = event
-      assert msg =~ ~r/#{inspect(WorkerWithBadInit)}.init\/1 must return \{:ok, .*, got: #{inspect(:bad)}/
+
+      assert msg =~
+               ~r/#{inspect(WorkerWithBadInit)}.init\/1 must return \{:ok, .*, got: #{inspect(:bad)}/
+
       assert {{:bad_return_value, :bad}, []} = Keyword.fetch!(metadata, :honeydew_crash_reason)
     end
 
@@ -77,22 +86,22 @@ defmodule Honeydew.WorkerTest do
   defp setup_queue(%{queue: queue}) do
     :ok = Honeydew.start_queue(queue)
 
-    on_exit fn ->
+    on_exit(fn ->
       Honeydew.stop_queue(queue)
-    end
+    end)
   end
 
   defp setup_worker_pool(%{queue: queue, start_workers: true}) do
     :ok = Honeydew.start_workers(queue, Stateless, num: 10)
 
-    on_exit fn ->
+    on_exit(fn ->
       Honeydew.stop_workers(queue)
-    end
+    end)
   end
 
   defp setup_worker_pool(_), do: :ok
 
   defp generate_queue_name do
-    :erlang.unique_integer |> to_string
+    :erlang.unique_integer() |> to_string
   end
 end

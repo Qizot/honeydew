@@ -29,13 +29,29 @@ defmodule EctoPollQueueExample.Application do
     {:ok, supervisor} = Supervisor.start_link(children, opts)
 
     notify_queue_args = queue_args(User) ++ [run_if: ~s{NAME IS NULL OR NAME != 'dont run'}]
-    :ok = Honeydew.start_queue(notify_queue(), queue: {EctoPollQueue, notify_queue_args}, failure_mode: {ExponentialRetry, base: 3, times: 3})
+
+    :ok =
+      Honeydew.start_queue(notify_queue(),
+        queue: {EctoPollQueue, notify_queue_args},
+        failure_mode: {ExponentialRetry, base: 3, times: 3}
+      )
+
     :ok = Honeydew.start_workers(notify_queue(), Notify)
 
-    :ok = Honeydew.start_queue(classify_queue(), queue: {EctoPollQueue, queue_args(Photo)}, failure_mode: {Retry, [times: 1]})
+    :ok =
+      Honeydew.start_queue(classify_queue(),
+        queue: {EctoPollQueue, queue_args(Photo)},
+        failure_mode: {Retry, [times: 1]}
+      )
+
     :ok = Honeydew.start_workers(classify_queue(), ClassifyPhoto, num: 20)
 
-    :ok = Honeydew.start_queue(ocr_queue(), queue: {EctoPollQueue, queue_args(Book)}, failure_mode: {Retry, [times: 1]})
+    :ok =
+      Honeydew.start_queue(ocr_queue(),
+        queue: {EctoPollQueue, queue_args(Book)},
+        failure_mode: {Retry, [times: 1]}
+      )
+
     :ok = Honeydew.start_workers(ocr_queue(), OCRBook, num: 5)
 
     {:ok, supervisor}
@@ -46,7 +62,7 @@ defmodule EctoPollQueueExample.Application do
 
     queue_args = [schema: schema, repo: Repo, poll_interval: poll_interval]
 
-    if Mix.env == :cockroach do
+    if Mix.env() == :cockroach do
       Keyword.put(queue_args, :database, :cockroachdb)
     else
       queue_args

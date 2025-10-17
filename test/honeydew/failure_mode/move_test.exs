@@ -4,10 +4,12 @@ defmodule Honeydew.FailureMode.MoveTest do
   @moduletag :capture_log
 
   setup do
-    queue = :erlang.unique_integer
+    queue = :erlang.unique_integer()
     failure_queue = "#{queue}_failed"
 
-    :ok = Honeydew.start_queue(queue, failure_mode: {Honeydew.FailureMode.Move, queue: failure_queue})
+    :ok =
+      Honeydew.start_queue(queue, failure_mode: {Honeydew.FailureMode.Move, queue: failure_queue})
+
     :ok = Honeydew.start_queue(failure_queue)
     :ok = Honeydew.start_workers(queue, Stateless)
 
@@ -29,7 +31,8 @@ defmodule Honeydew.FailureMode.MoveTest do
     {:crash, [self()]} |> Honeydew.async(queue)
     assert_receive :job_ran
 
-    Process.sleep(500) # let the failure mode do its thing
+    # let the failure mode do its thing
+    Process.sleep(500)
 
     assert Honeydew.status(queue) |> get_in([:queue, :count]) == 0
     refute_receive :job_ran
@@ -37,19 +40,27 @@ defmodule Honeydew.FailureMode.MoveTest do
     assert Honeydew.status(failure_queue) |> get_in([:queue, :count]) == 1
   end
 
-  test "should inform the awaiting process of the exception", %{queue: queue, failure_queue: failure_queue} do
+  test "should inform the awaiting process of the exception", %{
+    queue: queue,
+    failure_queue: failure_queue
+  } do
     job = {:crash, [self()]} |> Honeydew.async(queue, reply: true)
 
-    assert {:moved, {%RuntimeError{message: "ignore this crash"}, _stacktrace}} = Honeydew.yield(job)
+    assert {:moved, {%RuntimeError{message: "ignore this crash"}, _stacktrace}} =
+             Honeydew.yield(job)
 
     :ok = Honeydew.start_workers(failure_queue, Stateless)
 
     # job ran in the failure queue
-    assert {:error, {%RuntimeError{message: "ignore this crash"}, _stacktrace}} = Honeydew.yield(job)
+    assert {:error, {%RuntimeError{message: "ignore this crash"}, _stacktrace}} =
+             Honeydew.yield(job)
   end
 
-  test "should inform the awaiting process of the uncaught throw", %{queue: queue, failure_queue: failure_queue} do
-    job = fn -> throw "intentional crash" end |> Honeydew.async(queue, reply: true)
+  test "should inform the awaiting process of the uncaught throw", %{
+    queue: queue,
+    failure_queue: failure_queue
+  } do
+    job = fn -> throw("intentional crash") end |> Honeydew.async(queue, reply: true)
 
     assert {:moved, {"intentional crash", stacktrace}} = Honeydew.yield(job)
     assert is_list(stacktrace)

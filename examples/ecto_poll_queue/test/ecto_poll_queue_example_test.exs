@@ -48,12 +48,8 @@ defmodule EctoPollQueueExampleTest do
     {:ok, _} = %User{from: self(), sleep: 3_000} |> Repo.insert()
     {:ok, _} = %User{from: self(), sleep: 3_000} |> Repo.insert()
 
-    assert %{queue: %{count: 6,
-                      abandoned: 0,
-                      ready: 2,
-                      in_progress: 3,
-                      delayed: 1,
-                      stale: 0}} = Honeydew.status(User.notify_queue())
+    assert %{queue: %{count: 6, abandoned: 0, ready: 2, in_progress: 3, delayed: 1, stale: 0}} =
+             Honeydew.status(User.notify_queue())
   end
 
   test "filter/2 abandoned" do
@@ -66,7 +62,7 @@ defmodule EctoPollQueueExampleTest do
         {:ok, %Photo{id: failed_id}} = %Photo{from: self(), should_fail: true} |> Repo.insert()
         failed_id
       end)
-      |> Enum.sort
+      |> Enum.sort()
 
     Process.sleep(1000)
     Honeydew.suspend(Photo.classify_queue())
@@ -76,10 +72,10 @@ defmodule EctoPollQueueExampleTest do
 
     ids =
       Enum.map(failed_jobs, fn %Job{private: [id: id], queue: queue} ->
-        assert queue == Photo.classify_queue
+        assert queue == Photo.classify_queue()
         id
       end)
-      |> Enum.sort
+      |> Enum.sort()
 
     assert ids == failed_ids
   end
@@ -195,7 +191,7 @@ defmodule EctoPollQueueExampleTest do
     %QueueState{private: %PollQueueState{source: {EctoSource, state}}} =
       queue
       |> Processes.get_queue()
-      |> :sys.get_state
+      |> :sys.get_state()
 
     state
   end
@@ -203,10 +199,14 @@ defmodule EctoPollQueueExampleTest do
   defp update_source_state(queue, state_fn) do
     queue
     |> Processes.get_queue()
-    |> :sys.replace_state(fn %QueueState{private: %PollQueueState{source: {EctoSource, state}} = poll_queue_state} = queue_state ->
-      %QueueState{queue_state |
-                  private: %PollQueueState{poll_queue_state |
-                                           source: {EctoSource, state_fn.(state)}}}
+    |> :sys.replace_state(fn %QueueState{
+                               private:
+                                 %PollQueueState{source: {EctoSource, state}} = poll_queue_state
+                             } = queue_state ->
+      %QueueState{
+        queue_state
+        | private: %PollQueueState{poll_queue_state | source: {EctoSource, state_fn.(state)}}
+      }
     end)
   end
 end

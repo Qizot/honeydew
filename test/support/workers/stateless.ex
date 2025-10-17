@@ -15,7 +15,7 @@ defmodule Stateless do
   end
 
   def crash(pid) do
-    send pid, :job_ran
+    send(pid, :job_ran)
     raise "ignore this crash"
   end
 

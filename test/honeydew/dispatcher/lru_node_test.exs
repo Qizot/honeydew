@@ -3,7 +3,7 @@ defmodule Honeydew.Dispatcher.LRUNodeTest do
   alias Honeydew.Dispatcher.LRUNode
 
   setup do
-    {:ok, state} = LRUNode.init
+    {:ok, state} = LRUNode.init()
 
     state = LRUNode.check_in({"a", :a}, state)
     state = LRUNode.check_in({"a1", :a}, state)

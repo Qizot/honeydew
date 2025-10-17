@@ -13,9 +13,9 @@ defmodule Honeydew.Workers do
   @spec workers() :: [name]
   def workers do
     __MODULE__
-    |> Supervisor.which_children
+    |> Supervisor.which_children()
     |> Enum.map(fn {queue, _, _, _} -> queue end)
-    |> Enum.sort
+    |> Enum.sort()
   end
 
   @spec stop_workers(name) :: :ok | {:error, :not_running}
@@ -62,6 +62,6 @@ defmodule Honeydew.Workers do
   end
 
   def invalid_module_error(module) do
-    "unable to find module #{inspect module} for workers"
+    "unable to find module #{inspect(module)} for workers"
   end
 end

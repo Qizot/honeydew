@@ -9,7 +9,7 @@ defmodule EctoPollQueueExample.MixProject do
       elixir: "~> 1.5",
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
-      deps: deps(Mix.env),
+      deps: deps(Mix.env()),
       dialyzer: [
         flags: [
           :unmatched_returns,
@@ -38,16 +38,15 @@ defmodule EctoPollQueueExample.MixProject do
 
   defp deps(:cockroach) do
     [
-     {:ecto, "~> 3.0"},
-     {:postgrex, github: "activeprospect/postgrex", branch: "v0.14.1-cdb", override: true},
-     {:ecto_sql, github: "activeprospect/ecto_sql", branch: "v3.0.5-cdb", override: true},
-     {:jason, "~> 1.0"},
-     ] ++ deps()
+      {:ecto, "~> 3.0"},
+      {:postgrex, github: "activeprospect/postgrex", branch: "v0.14.1-cdb", override: true},
+      {:ecto_sql, github: "activeprospect/ecto_sql", branch: "v3.0.5-cdb", override: true},
+      {:jason, "~> 1.0"}
+    ] ++ deps()
   end
 
   defp deps(:postgres) do
-    [{:ecto_sql, "~> 3.0"},
-     {:postgrex, "~> 0.13"}] ++ deps()
+    [{:ecto_sql, "~> 3.0"}, {:postgrex, "~> 0.13"}] ++ deps()
   end
 
   defp aliases do
@@ -61,5 +60,4 @@ defmodule EctoPollQueueExample.MixProject do
   defp lockfile(:cockroach), do: "mix.cockroach.lock"
   defp lockfile(:postgres), do: "mix.postgres.lock"
   defp lockfile(_), do: "mix.lock"
-
 end

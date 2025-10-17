@@ -6,8 +6,7 @@ defmodule Honeydew.Progress do
   def progress(update) do
     :ok =
       :job_monitor
-      |> Process.get
+      |> Process.get()
       |> JobMonitor.progress(update)
   end
-
 end

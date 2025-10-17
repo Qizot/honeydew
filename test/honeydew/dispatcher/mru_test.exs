@@ -3,7 +3,7 @@ defmodule Honeydew.Dispatcher.MRUTest do
   alias Honeydew.Dispatcher.MRU
 
   setup do
-    {:ok, state} = MRU.init
+    {:ok, state} = MRU.init()
 
     state = MRU.check_in("a", state)
     state = MRU.check_in("b", state)

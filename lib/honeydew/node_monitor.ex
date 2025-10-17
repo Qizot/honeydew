@@ -4,7 +4,8 @@ defmodule Honeydew.NodeMonitor do
   use GenServer, restart: :transient
   require Logger
 
-  @interval 1_000 # ms
+  # ms
+  @interval 1_000
 
   def start_link(node) do
     GenServer.start_link(__MODULE__, node)
@@ -20,28 +21,30 @@ defmodule Honeydew.NodeMonitor do
 
   def handle_cast(:ping, node) do
     node
-    |> Node.ping
+    |> Node.ping()
     |> case do
-         :pang -> :timer.apply_after(@interval, GenServer, :cast, [self(), :ping])
-          _ -> :noop
-       end
+      :pang -> :timer.apply_after(@interval, GenServer, :cast, [self(), :ping])
+      _ -> :noop
+    end
+
     {:noreply, node}
   end
 
   def handle_info({:nodeup, node}, node) do
-    Logger.info "[Honeydew] Connection to #{node} established."
+    Logger.info("[Honeydew] Connection to #{node} established.")
 
     {:noreply, node}
   end
+
   def handle_info({:nodeup, _}, node), do: {:noreply, node}
 
   def handle_info({:nodedown, node}, node) do
-    Logger.warn "[Honeydew] Lost connection to #{node}, attempting to reestablish..."
+    Logger.warning("[Honeydew] Lost connection to #{node}, attempting to reestablish...")
 
     GenServer.cast(self(), :ping)
 
     {:noreply, node}
   end
-  def handle_info({:nodedown, _}, node), do: {:noreply, node}
 
+  def handle_info({:nodedown, _}, node), do: {:noreply, node}
 end

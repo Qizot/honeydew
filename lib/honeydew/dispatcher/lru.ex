@@ -4,7 +4,7 @@ defmodule Honeydew.Dispatcher.LRU do
   # TODO: docs
 
   def init do
-    {:ok, {:queue.new, MapSet.new}}
+    {:ok, {:queue.new(), MapSet.new()}}
   end
 
   def available?({free, _busy}) do
@@ -19,6 +19,7 @@ defmodule Honeydew.Dispatcher.LRU do
     case :queue.out(free) do
       {{:value, worker}, free} ->
         {worker, {free, MapSet.put(busy, worker)}}
+
       {:empty, _free} ->
         {nil, {free, busy}}
     end

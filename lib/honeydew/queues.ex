@@ -15,9 +15,9 @@ defmodule Honeydew.Queues do
   @spec queues() :: [name]
   def queues do
     __MODULE__
-    |> Supervisor.which_children
+    |> Supervisor.which_children()
     |> Enum.map(fn {queue, _, _, _} -> queue end)
-    |> Enum.sort
+    |> Enum.sort()
   end
 
   @spec stop_queue(name) :: :ok | {:error, :not_running}
@@ -38,10 +38,10 @@ defmodule Honeydew.Queues do
 
     dispatcher =
       opts[:dispatcher] ||
-      case name do
-        {:global, _} -> {LRUNode, []}
-        _ -> {LRU, []}
-      end
+        case name do
+          {:global, _} -> {LRUNode, []}
+          _ -> {LRU, []}
+        end
 
     failure_mode =
       case opts[:failure_mode] do
@@ -95,5 +95,4 @@ defmodule Honeydew.Queues do
   def init(_args) do
     Supervisor.init([], strategy: :one_for_one)
   end
-
 end

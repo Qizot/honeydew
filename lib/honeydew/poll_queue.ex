@@ -40,15 +40,15 @@ defmodule Honeydew.PollQueue do
 
   defp validate_poll_interval!(interval) when is_integer(interval) and interval > 0, do: :ok
   defp validate_poll_interval!(nil), do: :ok
-  defp validate_poll_interval!(arg), do: raise ArgumentError, invalid_poll_interval_error(arg)
+  defp validate_poll_interval!(arg), do: raise(ArgumentError, invalid_poll_interval_error(arg))
 
   defp invalid_poll_interval_error(argument) do
-    "Poll interval must be positive integer number of seconds. You gave #{inspect argument}"
+    "Poll interval must be positive integer number of seconds. You gave #{inspect(argument)}"
   end
 
   @impl true
   def init(queue, [source, args]) do
-    poll_interval = args[:poll_interval] * 1_000 |> trunc
+    poll_interval = (args[:poll_interval] * 1_000) |> trunc
 
     {:ok, source_state} = source.init(queue, args)
     source = {source, source_state}
@@ -107,13 +107,19 @@ defmodule Honeydew.PollQueue do
   end
 
   @impl true
-  def handle_info(:__poll__, %QueueState{private: %State{poll_interval: poll_interval}} = queue_state) do
+  def handle_info(
+        :__poll__,
+        %QueueState{private: %State{poll_interval: poll_interval}} = queue_state
+      ) do
     poll(poll_interval)
     {:noreply, Queue.dispatch(queue_state)}
   end
 
   @impl true
-  def handle_info(msg, %QueueState{private: %State{source: {source, _source_state}}} = queue_state) do
+  def handle_info(
+        msg,
+        %QueueState{private: %State{source: {source, _source_state}}} = queue_state
+      ) do
     source.handle_info(msg, queue_state)
   end
 

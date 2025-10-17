@@ -14,11 +14,11 @@ defmodule Honeydew do
   require Logger
 
   @type mod_or_mod_args :: module | {module, args :: term}
-  @type queue_name :: String.t | atom | {:global, String.t | atom}
-  @type supervisor_opts :: Keyword.t
+  @type queue_name :: String.t() | atom | {:global, String.t() | atom}
+  @type supervisor_opts :: Keyword.t()
   @type async_opt :: {:reply, true} | {:delay_secs, pos_integer()}
   @type task :: {atom, [arg :: term]}
-  @type filter :: (Job.t -> boolean) | atom
+  @type filter :: (Job.t() -> boolean) | atom
 
   @typedoc """
   Result of a `Honeydew.Job`
@@ -62,7 +62,7 @@ defmodule Honeydew do
 
       Honeydew.async({:ping, ["127.0.0.1"]}, :my_queue, delay_secs: 60*60)
   """
-  @spec async(task, queue_name, [async_opt]) :: Job.t | no_return
+  @spec async(task, queue_name, [async_opt]) :: Job.t() | no_return
   def async(task, queue, opts \\ []) do
     job = Job.new(task, queue)
 
@@ -106,15 +106,18 @@ defmodule Honeydew do
   the job executes more than once (as Honeydew aims for at-least-once
   execution).
   """
-  @spec yield(Job.t, timeout) :: {:ok, result} | nil | no_return
+  @spec yield(Job.t(), timeout) :: {:ok, result} | nil | no_return
   def yield(job, timeout \\ 5000)
-  def yield(%Job{from: nil} = job, _), do: raise ArgumentError, reply_not_requested_error(job)
-  def yield(%Job{from: {owner, _}} = job, _) when owner != self(), do: raise ArgumentError, invalid_owner_error(job)
+  def yield(%Job{from: nil} = job, _), do: raise(ArgumentError, reply_not_requested_error(job))
+
+  def yield(%Job{from: {owner, _}} = job, _) when owner != self(),
+    do: raise(ArgumentError, invalid_owner_error(job))
 
   def yield(%Job{from: {_, ref}}, timeout) do
     receive do
       %Job{from: {_, ^ref}, result: result} ->
-        result # may be {:ok, term} or {:exit, term}
+        # may be {:ok, term} or {:exit, term}
+        result
     after
       timeout ->
         nil
@@ -167,13 +170,13 @@ defmodule Honeydew do
       queue_status
       |> Map.get(:job_monitors)
       |> Enum.map(fn monitor ->
-           try do
-             JobMonitor.status(monitor)
-           catch
-             # the monitor may have shut down
-             :exit, _ -> nil
-           end
-         end)
+        try do
+          JobMonitor.status(monitor)
+        catch
+          # the monitor may have shut down
+          :exit, _ -> nil
+        end
+      end)
       |> Enum.reject(&(!&1))
       |> Enum.into(%{})
 
@@ -214,7 +217,7 @@ defmodule Honeydew do
 
       Honeydew.filter(:my_queue, fn _ -> true end)
   """
-  @spec filter(queue_name, filter) :: [Job.t]
+  @spec filter(queue_name, filter) :: [Job.t()]
   def filter(queue, filter) do
     {:ok, jobs} =
       queue
@@ -233,7 +236,7 @@ defmodule Honeydew do
   * `{:error, :in_progress}` - Job was in progress and unable to be cancelled.
   * `{:error, :not_found}` - Job was not found on the queue (or already processed) and was unable to be cancelled.
   """
-  @spec cancel(Job.t) :: :ok | {:error, :in_progress} | {:error, :not_found}
+  @spec cancel(Job.t()) :: :ok | {:error, :in_progress} | {:error, :not_found}
   def cancel(%Job{queue: queue} = job) do
     queue
     |> Processes.get_queue()
@@ -270,12 +273,12 @@ defmodule Honeydew do
   (like a dead letter queue), because the job won't be processed out from under
   the queue.
   """
-  @spec move(Job.t, to_queue :: queue_name) :: Job.t | no_return
+  @spec move(Job.t(), to_queue :: queue_name) :: Job.t() | no_return
   def move(%Job{} = job, to_queue) do
     {:ok, new_job} = enqueue(%Job{job | queue: to_queue})
 
     # Don't worry if it fails to cancel.
-    cancel(job)
+    _ = cancel(job)
 
     new_job
   end
@@ -289,30 +292,31 @@ defmodule Honeydew do
 
   @doc false
   def invalid_owner_error(job) do
-    "job #{inspect job} must be queried from the owner but was queried from #{inspect self()}"
+    "job #{inspect(job)} must be queried from the owner but was queried from #{inspect(self())}"
   end
 
   @doc false
   def invalid_delay_secs_error(job, secs) do
-    "invalid :delay_secs argument, #{inspect secs}, provided for job #{inspect job}, must be a non-negative integer"
+    "invalid :delay_secs argument, #{inspect(secs)}, provided for job #{inspect(job)}, must be a non-negative integer"
   end
 
   @doc false
   def reply_not_requested_error(job) do
-    "job #{inspect job} didn't request a reply when enqueued, set `:reply` to `true`, see `async/3`"
+    "job #{inspect(job)} didn't request a reply when enqueued, set `:reply` to `true`, see `async/3`"
   end
 
   @doc false
   def no_queues_running_error({:global, _} = queue) do
-    "can't enqueue job because there aren't any queue processes running for the distributed queue `#{inspect queue}`, are you connected to the cluster?"
+    "can't enqueue job because there aren't any queue processes running for the distributed queue `#{inspect(queue)}`, are you connected to the cluster?"
   end
 
   @doc false
   def no_queues_running_error(queue) do
-    "can't enqueue job because there aren't any queue processes running for `#{inspect queue}`"
+    "can't enqueue job because there aren't any queue processes running for `#{inspect(queue)}`"
   end
 
   @deprecated "Honeydew now supervises your queue processes, please use `Honeydew.start_queue/2 instead.`"
+  @spec queue_spec(queue_name(), keyword()) :: no_return()
   def queue_spec(_name, _opts) do
     raise "Honeydew now supervises your queue processes, please use `Honeydew.start_queue/2 instead.`"
   end
@@ -330,12 +334,12 @@ defmodule Honeydew do
   defdelegate workers(), to: Workers
 
   @type queue_spec_opt ::
-  {:queue, mod_or_mod_args} |
-  {:dispatcher, mod_or_mod_args} |
-  {:failure_mode, mod_or_mod_args | nil} |
-  {:success_mode, mod_or_mod_args | nil} |
-  {:supervisor_opts, supervisor_opts} |
-  {:suspended, boolean}
+          {:queue, mod_or_mod_args}
+          | {:dispatcher, mod_or_mod_args}
+          | {:failure_mode, mod_or_mod_args | nil}
+          | {:success_mode, mod_or_mod_args | nil}
+          | {:supervisor_opts, supervisor_opts}
+          | {:suspended, boolean}
 
   @doc """
   Starts a queue under Honeydew's supervision tree.
@@ -382,10 +386,10 @@ defmodule Honeydew do
   defdelegate stop_queue(name), to: Queues
 
   @type worker_opt ::
-    {:num, non_neg_integer} |
-    {:init_retry_secs, pos_integer} |
-    {:shutdown, non_neg_integer} |
-    {:nodes, [node]}
+          {:num, non_neg_integer}
+          | {:init_retry_secs, pos_integer}
+          | {:shutdown, non_neg_integer}
+          | {:nodes, [node]}
 
   @type worker_opts :: [worker_opt]
 
@@ -423,6 +427,7 @@ defmodule Honeydew do
   defdelegate start_workers(name, module_and_args, opts \\ []), to: Workers
 
   @deprecated "Honeydew now supervises your worker processes, please use `Honeydew.start_workers/3 instead.`"
+  @spec worker_spec(queue_name(), module(), keyword()) :: no_return()
   def worker_spec(_queue, _module_and_args, _opts) do
     raise "Honeydew now supervises your worker processes, please use `Honeydew.start_workers/3 instead.`"
   end
@@ -443,7 +448,6 @@ defmodule Honeydew do
     Worker.module_init(self())
   end
 
-
   @doc false
   def table_name({:global, queue}) do
     "global_#{queue}"
@@ -458,7 +462,7 @@ defmodule Honeydew do
   defmacro debug(ast) do
     quote do
       fn ->
-        Logger.debug unquote(ast)
+        Logger.debug(unquote(ast))
       end
     end
   end

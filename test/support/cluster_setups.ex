@@ -20,7 +20,7 @@ defmodule Honeydew.Support.ClusterSetups do
     {:ok, node} =
       [name, type]
       |> Enum.join("-")
-      |> Cluster.spawn_node
+      |> Cluster.spawn_node()
 
     me = self()
 
@@ -29,8 +29,9 @@ defmodule Honeydew.Support.ClusterSetups do
 
     Node.spawn_link(node, fn ->
       function.()
-      send me, :ready
-      Process.sleep(:infinity) # sleep so as to not terminate, and cause linked supervisor to crash
+      send(me, :ready)
+      # sleep so as to not terminate, and cause linked supervisor to crash
+      Process.sleep(:infinity)
     end)
 
     receive do

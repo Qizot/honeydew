@@ -9,7 +9,6 @@ defmodule Worker do
 end
 
 defmodule Honeydew.Hammer do
-
   @num_jobs 1_000_00
 
   def run(func) do
@@ -18,8 +17,8 @@ defmodule Honeydew.Hammer do
     :ok = Honeydew.start_workers(:queue, Worker, num: 10)
 
     {microsecs, :ok} = :timer.tc(__MODULE__, func, [])
-    secs = microsecs/:math.pow(10, 6)
-    IO.puts("processed #{@num_jobs} in #{secs}s -> #{@num_jobs/secs} per sec")
+    secs = microsecs / :math.pow(10, 6)
+    IO.puts("processed #{@num_jobs} in #{secs}s -> #{@num_jobs / secs} per sec")
   end
 
   def reply do
@@ -39,7 +38,7 @@ defmodule Honeydew.Hammer do
     end)
 
     me = self()
-    Honeydew.async(fn -> send me, :done end, :queue)
+    Honeydew.async(fn -> send(me, :done) end, :queue)
 
     receive do
       :done ->

@@ -22,7 +22,10 @@ defmodule Honeydew.LoggerTest do
 
     assert_receive {:honeydew_crash_log, event}
     assert {:warn, _, {Logger, msg, _timestamp, metadata}} = event
-    assert msg =~ ~r/#{inspect(module)}.init\/1 must return \{:ok, .* but raised #{inspect(error)}/
+
+    assert msg =~
+             ~r/#{inspect(module)}.init\/1 must return \{:ok, .* but raised #{inspect(error)}/
+
     assert Keyword.fetch!(metadata, :honeydew_crash_reason) == Metadata.build_crash_reason(crash)
   end
 
@@ -36,7 +39,10 @@ defmodule Honeydew.LoggerTest do
 
     assert_receive {:honeydew_crash_log, event}
     assert {:warn, _, {Logger, msg, _timestamp, metadata}} = event
-    assert msg =~ ~r/#{inspect(module)}.init\/1 must return \{:ok, .* but threw #{inspect(thrown)}/
+
+    assert msg =~
+             ~r/#{inspect(module)}.init\/1 must return \{:ok, .* but threw #{inspect(thrown)}/
+
     assert Keyword.fetch!(metadata, :honeydew_crash_reason) == Metadata.build_crash_reason(crash)
   end
 

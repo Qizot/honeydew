@@ -20,7 +20,6 @@ defmodule Honeydew.JobRunner do
     defstruct [:worker, :job, :module, :worker_private]
   end
 
-
   #
   # Internal API
   #
@@ -33,20 +32,22 @@ defmodule Honeydew.JobRunner do
   def init([worker, %Job{job_monitor: job_monitor} = job, module, worker_private]) do
     Process.put(:job_monitor, job_monitor)
 
-    {:ok, %State{job: job,
-                 module: module,
-                 worker: worker,
-                 worker_private: worker_private}, {:continue, :run}}
+    {:ok, %State{job: job, module: module, worker: worker, worker_private: worker_private},
+     {:continue, :run}}
   end
 
-  defp do_run(%State{job: %Job{task: task} = job,
-                     module: module,
-                     worker: worker,
-                     worker_private: worker_private} = state) do
+  defp do_run(
+         %State{
+           job: %Job{task: task} = job,
+           module: module,
+           worker: worker,
+           worker_private: worker_private
+         } = state
+       ) do
     private_args =
       case worker_private do
         {:state, s} -> [s]
-        :no_state   -> []
+        :no_state -> []
       end
 
     result =
@@ -54,16 +55,19 @@ defmodule Honeydew.JobRunner do
         result =
           case task do
             f when is_function(f) -> apply(f, private_args)
-            f when is_atom(f)     -> apply(module, f, private_args)
-            {f, a}                -> apply(module, f, a ++ private_args)
+            f when is_atom(f) -> apply(module, f, private_args)
+            {f, a} -> apply(module, f, a ++ private_args)
           end
+
         {:ok, result}
-      rescue e ->
-        {:error, Crash.new(:exception, e, __STACKTRACE__)}
+      rescue
+        e ->
+          {:error, Crash.new(:exception, e, __STACKTRACE__)}
       catch
         :exit, reason ->
           # catch exit signals and shut down in an orderly manner
           {:error, Crash.new(:exit, reason)}
+
         e ->
           {:error, Crash.new(:throw, e, __STACKTRACE__)}
       end
@@ -72,7 +76,6 @@ defmodule Honeydew.JobRunner do
 
     state
   end
-
 
   @impl true
   def handle_continue(:run, state) do
@@ -85,7 +88,8 @@ defmodule Honeydew.JobRunner do
   def terminate(:normal, _state), do: :ok
   def terminate(:shutdown, _state), do: :ok
   def terminate({:shutdown, _}, _state), do: :ok
+
   def terminate(reason, _state) do
-    Logger.info "[Honeydew] JobRunner #{inspect self()} stopped because #{inspect reason}"
+    Logger.info("[Honeydew] JobRunner #{inspect(self())} stopped because #{inspect(reason)}")
   end
 end

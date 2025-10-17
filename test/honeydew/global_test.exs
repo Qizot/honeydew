@@ -20,10 +20,10 @@ defmodule Honeydew.GlobalTest do
     end
 
     test "yield/2", %{queue: queue} do
-      first_job  = {:return, [:hi]} |> Honeydew.async(queue, reply: true)
+      first_job = {:return, [:hi]} |> Honeydew.async(queue, reply: true)
       second_job = {:return, [:there]} |> Honeydew.async(queue, reply: true)
 
-      assert {:ok, :hi}    = Honeydew.yield(first_job)
+      assert {:ok, :hi} = Honeydew.yield(first_job)
       assert {:ok, :there} = Honeydew.yield(second_job)
     end
   end
@@ -31,6 +31,6 @@ defmodule Honeydew.GlobalTest do
   defp setup_queue_name(_), do: {:ok, [queue: generate_queue_name()]}
 
   defp generate_queue_name do
-    {:global, :crypto.strong_rand_bytes(10) |> Base.encode16}
+    {:global, :crypto.strong_rand_bytes(10) |> Base.encode16()}
   end
 end

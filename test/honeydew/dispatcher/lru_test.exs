@@ -3,7 +3,7 @@ defmodule Honeydew.Dispatcher.LRUTest do
   alias Honeydew.Dispatcher.LRU
 
   setup do
-    {:ok, state} = LRU.init
+    {:ok, state} = LRU.init()
 
     state = LRU.check_in("a", state)
     state = LRU.check_in("b", state)

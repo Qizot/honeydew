@@ -1,5 +1,5 @@
-Honeydew 💪🏻🍈
-========
+# Honeydew 💪🏻🍈
+
 [![Build Status](https://travis-ci.org/koudelka/honeydew.svg?branch=master)](https://travis-ci.org/koudelka/honeydew)
 [![Hex pm](https://img.shields.io/hexpm/v/honeydew.svg?style=flat)](https://hex.pm/packages/honeydew)
 
@@ -20,39 +20,43 @@ end
 # => "doing a thing!"
 ```
 
-__Isolation__
-  - Jobs are run in isolated one-time-use processes.
-  - Optionally stores immutable state loaned to each worker (a database connection, for example).
-  - [Initialized Worker](https://github.com/koudelka/honeydew/tree/master/examples/initialized_worker)
+**Isolation**
 
-__Strong Job Custody__ 
-  - Jobs don't leave the queue until either they succeed, are explicitly abandoned or are moved to another queue.
-  - Workers are issued only one job at a time, no batching.
-  - If a worker crashes while processing a job, the job is reset and a "failure mode" (e.g. abandon, move, retry) is executed. (The default failure mode [is to abandon the job](https://hexdocs.pm/honeydew/Honeydew.html#start_queue/2).)
-  - [Job Lifecycle](https://github.com/koudelka/honeydew/blob/master/README/job_lifecycle.md)
+- Jobs are run in isolated one-time-use processes.
+- Optionally stores immutable state loaned to each worker (a database connection, for example).
+- [Initialized Worker](https://github.com/koudelka/honeydew/tree/master/examples/initialized_worker)
 
-__Clusterable Components__
-  - Queues, workers and your enqueuing processes can exist anywhere in the BEAM cluster. 
-  - [Global Queues](https://github.com/koudelka/honeydew/tree/master/examples/global)
+**Strong Job Custody**
 
-__Plugability__
-  - [Queues](https://github.com/koudelka/honeydew/blob/master/README/queues.md), [workers](https://github.com/koudelka/honeydew/blob/master/README/workers.md), [dispatch strategies](https://github.com/koudelka/honeydew/blob/master/README/dispatchers.md), [failure modes and success modes](https://github.com/koudelka/honeydew/blob/master/README/success_and_failure_modes.md) are all plugable with user modules.
-  - No forced dependency on external queue services.
+- Jobs don't leave the queue until either they succeed, are explicitly abandoned or are moved to another queue.
+- Workers are issued only one job at a time, no batching.
+- If a worker crashes while processing a job, the job is reset and a "failure mode" (e.g. abandon, move, retry) is executed. (The default failure mode [is to abandon the job](https://hexdocs.pm/honeydew/Honeydew.html#start_queue/2).)
+- [Job Lifecycle](https://github.com/koudelka/honeydew/blob/master/README/job_lifecycle.md)
 
-__Batteries Included__
-  - [Mnesia Queue](https://github.com/koudelka/honeydew/tree/master/examples/mnesia.exs), for in-memory/persistence and simple distribution scenarios. (default)
-  - [Ecto Queue](#ecto), to turn an Ecto schema into its own work queue, using your database.
-  - [Fast In-Memory Queue](https://github.com/koudelka/honeydew/tree/master/examples/local), for fast processing of recreatable jobs without delay requirements.
-  - Can optionally heal the cluster after a disconnect or downed node when using a [Global Queue](https://github.com/koudelka/honeydew/tree/master/examples/global).
-  - [Delayed Jobs](https://github.com/koudelka/honeydew/tree/master/examples/delayed_job.exs)
-  - [Exponential Retry](https://github.com/koudelka/honeydew/tree/master/lib/honeydew/failure_mode/exponential_retry.ex), even works with Ecto queues!
+**Clusterable Components**
 
+- Queues, workers and your enqueuing processes can exist anywhere in the BEAM cluster.
+- [Global Queues](https://github.com/koudelka/honeydew/tree/master/examples/global)
 
-__Easy API__
-  - Jobs are enqueued using `async/3` and you can receive replies with `yield/2`, somewhat like [Task](https://hexdocs.pm/elixir/Task.html).
-  - [API Overview](https://github.com/koudelka/honeydew/blob/master/README/api.md)
-  - [Hex Docs](https://hexdocs.pm/honeydew/Honeydew.html)
+**Plugability**
 
+- [Queues](https://github.com/koudelka/honeydew/blob/master/README/queues.md), [workers](https://github.com/koudelka/honeydew/blob/master/README/workers.md), [dispatch strategies](https://github.com/koudelka/honeydew/blob/master/README/dispatchers.md), [failure modes and success modes](https://github.com/koudelka/honeydew/blob/master/README/success_and_failure_modes.md) are all plugable with user modules.
+- No forced dependency on external queue services.
+
+**Batteries Included**
+
+- [Mnesia Queue](https://github.com/koudelka/honeydew/tree/master/examples/mnesia.exs), for in-memory/persistence and simple distribution scenarios. (default)
+- [Ecto Queue](#ecto), to turn an Ecto schema into its own work queue, using your database.
+- [Fast In-Memory Queue](https://github.com/koudelka/honeydew/tree/master/examples/local), for fast processing of recreatable jobs without delay requirements.
+- Can optionally heal the cluster after a disconnect or downed node when using a [Global Queue](https://github.com/koudelka/honeydew/tree/master/examples/global).
+- [Delayed Jobs](https://github.com/koudelka/honeydew/tree/master/examples/delayed_job.exs)
+- [Exponential Retry](https://github.com/koudelka/honeydew/tree/master/lib/honeydew/failure_mode/exponential_retry.ex), even works with Ecto queues!
+
+**Easy API**
+
+- Jobs are enqueued using `async/3` and you can receive replies with `yield/2`, somewhat like [Task](https://hexdocs.pm/elixir/Task.html).
+- [API Overview](https://github.com/koudelka/honeydew/blob/master/README/api.md)
+- [Hex Docs](https://hexdocs.pm/honeydew/Honeydew.html)
 
 ### <a name="ecto">Ecto Queue</a>
 
@@ -65,20 +69,19 @@ The Ecto Queue is designed to painlessly turn your Ecto schema into a queue, usi
 
 Check out the included [example project](https://github.com/koudelka/honeydew/tree/master/examples/ecto_poll_queue), and its README.
 
-
 ## Getting Started
 
 In your mix.exs file:
 
 ```elixir
 defp deps do
-  [{:honeydew, "~> 1.5.0"}]
+  [{:honeydew, "~> 1.6.0"}]
 end
 ```
 
 ## Deployment
 
-If you're using the Mnesia queue (the default), you'll need tell your release system to include the `:mnesia` application, and you'll have to decide how you're going to create your on-disk schema files, which needs to be done while mnesia is *not* running.
+If you're using the Mnesia queue (the default), you'll need tell your release system to include the `:mnesia` application, and you'll have to decide how you're going to create your on-disk schema files, which needs to be done while mnesia is _not_ running.
 
 If you use mnesia outside of Honeydew, you'll want to use the `:extra_applications` configuration key in your mix.exs file, as well as manually creating your mnesia schema with `:mnesia.create_schema(nodes)` in an iex session in production:
 
@@ -101,6 +104,7 @@ end
 ```
 
 ### tl;dr
+
 - Check out the [examples](https://github.com/koudelka/honeydew/tree/master/examples).
 - Enqueue jobs with `Honeydew.async/3`, delay jobs by passing `delay_secs: <integer>`.
 - Receive responses with `Honeydew.yield/2`.
@@ -111,11 +115,12 @@ end
 - Move jobs with `Honeydew.move/2`
 - Cancel jobs with `Honeydew.cancel/2`
 
-
 ### README
+
 The rest of the README is broken out into slightly more digestible [sections](https://github.com/koudelka/honeydew/tree/master/README).
 
 Also, check out the README files included with each of the [examples](https://github.com/koudelka/honeydew/tree/master/examples).
 
 ### CHANGELOG
+
 It's worth keeping abreast with the [CHANGELOG](https://github.com/koudelka/honeydew/blob/master/CHANGELOG.md)

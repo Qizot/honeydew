@@ -15,7 +15,7 @@ defmodule Honeydew.FailureMode.ExponentialRetry do
   Retry jobs in this queue 3 times, delaying exponentially between with a base of 2:
 
   ```elixir
-  Honeydew.start_queue(:my_queue, failure_mode: {#{inspect __MODULE__},
+  Honeydew.start_queue(:my_queue, failure_mode: {#{inspect(__MODULE__)},
                                                  times: 3,
                                                  base: 2})
   ```
@@ -24,10 +24,10 @@ defmodule Honeydew.FailureMode.ExponentialRetry do
 
   ```elixir
   Honeydew.start_queue(:my_queue,
-                       failure_mode: {#{inspect __MODULE__},
+                       failure_mode: {#{inspect(__MODULE__)},
                                       times: 3,
                                       base: 2,
-                                      finally: {#{inspect Move},
+                                      finally: {#{inspect(Move)},
                                                 queue: :dead_letters}})
   ```
   """
@@ -44,7 +44,8 @@ defmodule Honeydew.FailureMode.ExponentialRetry do
   end
 
   def validate_args!(%{base: base}) when not is_integer(base) or base <= 0 do
-    raise ArgumentError, "You provided a bad `:base` argument (#{inspect base}) to the ExponentialRetry failure mode, it's expecting a positive number."
+    raise ArgumentError,
+          "You provided a bad `:base` argument (#{inspect(base)}) to the ExponentialRetry failure mode, it's expecting a positive number."
   end
 
   def validate_args!(args), do: Retry.validate_args!(args, __MODULE__)
@@ -67,12 +68,19 @@ defmodule Honeydew.FailureMode.ExponentialRetry do
     exponential(%Job{job | failure_private: 0}, reason, args)
   end
 
-  def exponential(%Job{failure_private: times_retried} = job, reason, %{times: max_retries, base: base}) when times_retried < max_retries do
+  def exponential(%Job{failure_private: times_retried} = job, reason, %{
+        times: max_retries,
+        base: base
+      })
+      when times_retried < max_retries do
     delay_secs = (:math.pow(base, times_retried) - 1) |> round()
 
-    Logger.info "Job failed because #{inspect reason}, retrying #{max_retries - times_retried} more times, next attempt in #{delay_secs}s, job: #{inspect job}"
+    Logger.info(
+      "Job failed because #{inspect(reason)}, retrying #{max_retries - times_retried} more times, next attempt in #{delay_secs}s, job: #{inspect(job)}"
+    )
 
     {:cont, times_retried + 1, delay_secs}
   end
+
   def exponential(_, _, _), do: :halt
 end

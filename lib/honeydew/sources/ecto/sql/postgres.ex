@@ -100,6 +100,7 @@ if Code.ensure_loaded?(Ecto) do
     @impl true
     def filter(state, :abandoned) do
       keys_fragment = Enum.join(state.key_fields, ", ")
+
       "SELECT #{keys_fragment} FROM #{state.table} WHERE #{state.lock_field} = #{EctoSource.abandoned()}"
     end
 

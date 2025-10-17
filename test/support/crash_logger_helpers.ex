@@ -18,10 +18,15 @@ defmodule Honeydew.CrashLoggerHelpers do
       {:ok, :ok, Map.put(state, :target, target)}
     end
 
-    def handle_event({_level, _from, {Logger, _msg, _ts, metadata}} =event, %{target: target} = state) when is_pid(target) do
+    def handle_event(
+          {_level, _from, {Logger, _msg, _ts, metadata}} = event,
+          %{target: target} = state
+        )
+        when is_pid(target) do
       if Keyword.has_key?(metadata, :honeydew_crash_reason) do
         send(target, {:honeydew_crash_log, event})
       end
+
       {:ok, state}
     end
 
@@ -42,10 +47,10 @@ defmodule Honeydew.CrashLoggerHelpers do
     Logger.add_backend(EchoingHoneydewCrashLoggerBackend, target: test_pid)
     Logger.configure_backend(EchoingHoneydewCrashLoggerBackend, target: test_pid)
 
-    on_exit fn ->
+    on_exit(fn ->
       Logger.remove_backend(EchoingLoggerBackend)
       wait_backend_removal(EchoingLoggerBackend)
-    end
+    end)
   end
 
   defp wait_backend_removal(module) do

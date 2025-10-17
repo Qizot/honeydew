@@ -65,7 +65,7 @@ defmodule Honeydew.EctoSource.SQL do
   @spec where_keys_fragment(State.t(), pos_integer()) :: sql
   def where_keys_fragment(%State{key_fields: key_fields}, starting_index) do
     key_fields
-    |> Enum.with_index
+    |> Enum.with_index()
     |> Enum.map(fn {key_field, i} -> "#{key_field} = $#{i + starting_index}" end)
     |> Enum.join(" AND ")
   end

@@ -35,11 +35,11 @@ defmodule Honeydew.EctoPollQueue do
   @type queue_name :: Honeydew.queue_name()
 
   @type ecto_poll_queue_spec_opt ::
-    Honeydew.queue_spec_opt |
-    {:schema, module} |
-    {:repo, module} |
-    {:poll_interval, pos_integer} |
-    {:stale_timeout, pos_integer}
+          Honeydew.queue_spec_opt()
+          | {:schema, module}
+          | {:repo, module}
+          | {:poll_interval, pos_integer}
+          | {:stale_timeout, pos_integer}
 
   def validate_args!(args) do
     PollQueue.validate_args!(args)
@@ -63,26 +63,26 @@ defmodule Honeydew.EctoPollQueue do
 
   defp validate_stale_timeout!(interval) when is_integer(interval) and interval > 0, do: :ok
   defp validate_stale_timeout!(nil), do: :ok
-  defp validate_stale_timeout!(arg), do: raise ArgumentError, invalid_stale_timeout_error(arg)
+  defp validate_stale_timeout!(arg), do: raise(ArgumentError, invalid_stale_timeout_error(arg))
 
   defp validate_run_if!(sql) when is_binary(sql), do: :ok
   defp validate_run_if!(nil), do: :ok
-  defp validate_run_if!(arg), do: raise ArgumentError, invalid_run_if_error(arg)
+  defp validate_run_if!(arg), do: raise(ArgumentError, invalid_run_if_error(arg))
 
   defp invalid_stale_timeout_error(argument) do
-    "Stale timeout must be an integer number of seconds. You gave #{inspect argument}"
+    "Stale timeout must be an integer number of seconds. You gave #{inspect(argument)}"
   end
 
   defp invalid_run_if_error(argument) do
-    "Run condition (:run_if) must be an SQL string. You gave #{inspect argument}"
+    "Run condition (:run_if) must be an SQL string. You gave #{inspect(argument)}"
   end
 
   defp argument_not_given_error(args, key) do
-    "You didn't provide a required argument, #{inspect key}, you gave: #{inspect args}"
+    "You didn't provide a required argument, #{inspect(key)}, you gave: #{inspect(args)}"
   end
 
   defp module_not_loaded_error(module, type) do
-    "The #{type} module you provided, #{inspect module} couldn't be found"
+    "The #{type} module you provided, #{inspect(module)} couldn't be found"
   end
 
   @doc false
@@ -151,5 +151,4 @@ defmodule Honeydew.EctoPollQueue do
       end
     end
   end
-
 end

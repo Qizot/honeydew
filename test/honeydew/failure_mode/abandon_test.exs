@@ -4,7 +4,7 @@ defmodule Honeydew.FailureMode.AbandonTest do
   @moduletag :capture_log
 
   setup do
-    queue = :erlang.unique_integer
+    queue = :erlang.unique_integer()
     :ok = Honeydew.start_queue(queue, failure_mode: Honeydew.FailureMode.Abandon)
     :ok = Honeydew.start_workers(queue, Stateless)
 
@@ -25,7 +25,8 @@ defmodule Honeydew.FailureMode.AbandonTest do
     {:crash, [self()]} |> Honeydew.async(queue)
     assert_receive :job_ran
 
-    Process.sleep(100) # let the failure mode do its thing
+    # let the failure mode do its thing
+    Process.sleep(100)
 
     assert Honeydew.status(queue) |> get_in([:queue, :count]) == 0
     refute_receive :job_ran
@@ -35,7 +36,7 @@ defmodule Honeydew.FailureMode.AbandonTest do
     {:error, reason} =
       {:crash, [self()]}
       |> Honeydew.async(queue, reply: true)
-      |> Honeydew.yield
+      |> Honeydew.yield()
 
     assert {%RuntimeError{message: "ignore this crash"}, stacktrace} = reason
     assert is_list(stacktrace)
@@ -43,9 +44,9 @@ defmodule Honeydew.FailureMode.AbandonTest do
 
   test "should inform the awaiting process of an uncaught throw", %{queue: queue} do
     {:error, reason} =
-      fn -> throw "intentional crash" end
+      fn -> throw("intentional crash") end
       |> Honeydew.async(queue, reply: true)
-      |> Honeydew.yield
+      |> Honeydew.yield()
 
     assert {"intentional crash", stacktrace} = reason
     assert is_list(stacktrace)

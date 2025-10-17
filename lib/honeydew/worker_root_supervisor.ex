@@ -35,5 +35,6 @@ defmodule Honeydew.WorkerRootSupervisor do
   defp add_node_supervisor(children, {:global, _} = queue, %{nodes: nodes}) do
     children ++ [{NodeMonitorSupervisor, [queue, nodes]}]
   end
+
   defp add_node_supervisor(children, _, _), do: children
 end

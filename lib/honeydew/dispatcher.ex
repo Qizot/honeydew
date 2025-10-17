@@ -1,4 +1,4 @@
 defmodule Honeydew.Dispatcher do
   @moduledoc false
-  #typespecs
+  # typespecs
 end

@@ -1,5 +1,6 @@
 defmodule Honeydew.QueuesTest do
-  use ExUnit.Case, async: false # restarts honeydew app
+  # restarts honeydew app
+  use ExUnit.Case, async: false
   import Helper
   alias Honeydew.Queues
   alias Honeydew.Queue.State
@@ -15,7 +16,7 @@ defmodule Honeydew.QueuesTest do
     assert [{:abc, _, _, _}] = Supervisor.which_children(Queues)
 
     :ok = Honeydew.stop_queue(:abc)
-    assert Enum.empty? Supervisor.which_children(Queues)
+    assert Enum.empty?(Supervisor.which_children(Queues))
   end
 
   describe "start_queue/2" do
@@ -34,13 +35,13 @@ defmodule Honeydew.QueuesTest do
       assert [{{:global, :abc}, pid, _, _}] = Supervisor.which_children(Queues)
 
       assert %State{
-        dispatcher: {MRU, _dispatcher_state},
-        failure_mode: {Retry, [times: 5]},
-        module: Mnesia,
-        queue: {:global, :abc},
-        success_mode: {Log, []},
-        suspended: true
-      } = :sys.get_state(pid)
+               dispatcher: {MRU, _dispatcher_state},
+               failure_mode: {Retry, [times: 5]},
+               module: Mnesia,
+               queue: {:global, :abc},
+               success_mode: {Log, []},
+               suspended: true
+             } = :sys.get_state(pid)
     end
 
     test "raises when failure/success mode args are invalid" do
@@ -58,13 +59,13 @@ defmodule Honeydew.QueuesTest do
       assert [{:abc, pid, _, _}] = Supervisor.which_children(Queues)
 
       assert %State{
-        dispatcher: {LRU, _dispatcher_state},
-        failure_mode: {Abandon, []},
-        module: Mnesia,
-        queue: :abc,
-        success_mode: nil,
-        suspended: false
-      } = :sys.get_state(pid)
+               dispatcher: {LRU, _dispatcher_state},
+               failure_mode: {Abandon, []},
+               module: Mnesia,
+               queue: :abc,
+               success_mode: nil,
+               suspended: false
+             } = :sys.get_state(pid)
     end
 
     test "starting queue twice will result in error" do

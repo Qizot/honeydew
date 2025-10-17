@@ -8,11 +8,11 @@ defmodule EctoPollQueueExample.Book do
   @ocr_queue :ocr
 
   schema "books" do
-    field :author, :string, primary_key: true
-    field :title, :string, primary_key: true
+    field(:author, :string, primary_key: true)
+    field(:title, :string, primary_key: true)
 
-    field :from, ErlangTerm
-    field :should_fail, :boolean
+    field(:from, ErlangTerm)
+    field(:should_fail, :boolean)
 
     honeydew_fields(@ocr_queue)
 

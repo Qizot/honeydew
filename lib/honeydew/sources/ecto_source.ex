@@ -35,7 +35,6 @@
 
 #
 # This module is tested and dialyzed via the included test project in examples/ecto_poll_queue
-#
 if Code.ensure_loaded?(Ecto) do
   defmodule Honeydew.EctoSource do
     @moduledoc false
@@ -49,7 +48,8 @@ if Code.ensure_loaded?(Ecto) do
 
     @behaviour PollQueue
 
-    @reset_stale_interval 5 * 60 * 1_000 # five minutes in msecs
+    # five minutes in msecs
+    @reset_stale_interval 5 * 60 * 1_000
 
     @abandoned -1
     def abandoned, do: @abandoned
@@ -60,7 +60,8 @@ if Code.ensure_loaded?(Ecto) do
       repo = Keyword.fetch!(args, :repo)
       sql = Keyword.fetch!(args, :sql)
       stale_timeout = args[:stale_timeout] * 1_000
-      reset_stale_interval = @reset_stale_interval # held in state so tests can change it
+      # held in state so tests can change it
+      reset_stale_interval = @reset_stale_interval
 
       table = sql.table_name(schema)
 
@@ -70,38 +71,51 @@ if Code.ensure_loaded?(Ecto) do
         schema.__info__(:functions)
         |> Enum.member?({:honeydew_task, 2})
         |> if do
-             &schema.honeydew_task/2
-           else
-             fn(id, _queue) -> {:run, [id]} end
-           end
+          &schema.honeydew_task/2
+        else
+          fn id, _queue -> {:run, [id]} end
+        end
 
       run_if = args[:run_if]
 
       reset_stale(reset_stale_interval)
 
-      {:ok, %State{schema: schema,
-                   repo: repo,
-                   sql: sql,
-                   table: table,
-                   key_fields: key_fields,
-                   lock_field: field_name(queue, :lock),
-                   private_field: field_name(queue, :private),
-                   task_fn: task_fn,
-                   queue: queue,
-                   stale_timeout: stale_timeout,
-                   reset_stale_interval: reset_stale_interval,
-                   run_if: run_if}}
+      {:ok,
+       %State{
+         schema: schema,
+         repo: repo,
+         sql: sql,
+         table: table,
+         key_fields: key_fields,
+         lock_field: field_name(queue, :lock),
+         private_field: field_name(queue, :private),
+         task_fn: task_fn,
+         queue: queue,
+         stale_timeout: stale_timeout,
+         reset_stale_interval: reset_stale_interval,
+         run_if: run_if
+       }}
     end
 
     # lock a row for processing
     @impl true
-    def reserve(%State{queue: queue, schema: schema, repo: repo, sql: sql, private_field: private_field, task_fn: task_fn} = state) do
+    def reserve(
+          %State{
+            queue: queue,
+            schema: schema,
+            repo: repo,
+            sql: sql,
+            private_field: private_field,
+            task_fn: task_fn
+          } = state
+        ) do
       try do
         state
         |> sql.reserve
         |> repo.query([])
-      rescue e in DBConnection.ConnectionError ->
-        {:error, e}
+      rescue
+        e ->
+          {:error, e}
       end
       |> case do
         {:ok, %{num_rows: 1, rows: [[dumped_private | dumped_key_values]]}} ->
@@ -114,20 +128,23 @@ if Code.ensure_loaded?(Ecto) do
           job =
             loaded_keys
             |> case do
-                 [{_single_key, value}] -> value
-                 other -> other
-               end
+              [{_single_key, value}] -> value
+              other -> other
+            end
             |> task_fn.(queue)
             |> Job.new(queue)
             |> struct(failure_private: private)
 
-          {{:value, {loaded_keys, job}}, state}
+          {job, state}
 
         {:ok, %{num_rows: 0}} ->
           {:empty, state}
 
         {:error, error} ->
-          Logger.warn("[Honeydew] Ecto queue '#{inspect queue}' couldn't poll for jobs because #{inspect error}")
+          Logger.warning(
+            "[Honeydew] Ecto queue '#{inspect(queue)}' couldn't poll for jobs because #{inspect(error)}"
+          )
+
           {:empty, state}
       end
     end
@@ -144,10 +161,10 @@ if Code.ensure_loaded?(Ecto) do
     end
 
     @impl true
-    def nack(%Job{private: key_values, failure_private: private, delay_secs: delay_secs}, %State{sql: sql,
-                                                                                                        repo: repo,
-                                                                                                        schema: schema,
-                                                                                                        private_field: private_field} = state) do
+    def nack(
+          %Job{private: key_values, failure_private: private, delay_secs: delay_secs},
+          %State{sql: sql, repo: repo, schema: schema, private_field: private_field} = state
+        ) do
       dumped_keys = dump_keys(state, key_values)
 
       {:ok, private} = dump_field(schema, repo, private_field, private)
@@ -162,7 +179,8 @@ if Code.ensure_loaded?(Ecto) do
 
     @impl true
     # handles the case where Honeydew.cancel/2 is called with just a single primary key id
-    def cancel(%Job{private: id}, state) when not is_list(id), do: cancel(%Job{private: [id: id]}, state)
+    def cancel(%Job{private: id}, state) when not is_list(id),
+      do: cancel(%Job{private: [id: id]}, state)
 
     # handles the case where Honeydew.cancel/2 is called with a compound key
     def cancel(%Job{private: key_values}, %State{repo: repo, sql: sql} = state) do
@@ -172,11 +190,12 @@ if Code.ensure_loaded?(Ecto) do
       |> sql.cancel
       |> repo.query(dumped_keys)
       |> case do
-           {:ok, %{num_rows: 1}} ->
-             {:ok, state}
-           {:ok, %{num_rows: 0}} ->
-             {{:error, :not_found}, state}
-         end
+        {:ok, %{num_rows: 1}} ->
+          {:ok, state}
+
+        {:ok, %{num_rows: 0}} ->
+          {{:error, :not_found}, state}
+      end
     end
 
     @impl true
@@ -200,15 +219,21 @@ if Code.ensure_loaded?(Ecto) do
         |> repo.query([])
 
       Enum.map(rows, fn key_field_values ->
-        %Job{queue: queue,
-             private: load_keys(state, key_field_values)}
+        %Job{queue: queue, private: load_keys(state, key_field_values)}
       end)
     end
 
     @impl true
-    def handle_info(:__reset_stale__, %QueueState{private: %PollQueueState{source: {__MODULE__, %State{sql: sql,
-                                                                                                       repo: repo,
-                                                                                                       reset_stale_interval: reset_stale_interval} = state}}} = queue_state) do
+    def handle_info(
+          :__reset_stale__,
+          %QueueState{
+            private: %PollQueueState{
+              source:
+                {__MODULE__,
+                 %State{sql: sql, repo: repo, reset_stale_interval: reset_stale_interval} = state}
+            }
+          } = queue_state
+        ) do
       {:ok, _} =
         state
         |> sql.reset_stale
@@ -220,7 +245,9 @@ if Code.ensure_loaded?(Ecto) do
     end
 
     def handle_info(msg, queue_state) do
-      Logger.warn("[Honeydew] Queue #{inspect(self())} received unexpected message #{inspect(msg)}")
+      Logger.warning(
+        "[Honeydew] Queue #{inspect(self())} received unexpected message #{inspect(msg)}"
+      )
 
       {:noreply, queue_state}
     end
@@ -238,8 +265,10 @@ if Code.ensure_loaded?(Ecto) do
 
       from(s in state.schema,
         where: ^key_fields,
-        update: [set: ^[{state.lock_field, lock}, {state.private_field, private}]])
-      |> state.repo.update_all([]) # avoids touching auto-generated fields
+        update: [set: ^[{state.lock_field, lock}, {state.private_field, private}]]
+      )
+      # avoids touching auto-generated fields
+      |> state.repo.update_all([])
 
       state
     end

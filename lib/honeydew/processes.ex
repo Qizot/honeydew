@@ -20,12 +20,12 @@ defmodule Honeydew.Processes do
     |> scope()
     |> ProcessGroupScopeSupervisor.start_scope()
     |> case do
-         {:ok, _pid} ->
-           :ok
+      {:ok, _pid} ->
+        :ok
 
-         {:error, {:already_started, _pid}} ->
-           :ok
-       end
+      {:error, {:already_started, _pid}} ->
+        :ok
+    end
   end
 
   def join_group(component, queue, pid) do

@@ -7,7 +7,9 @@ defmodule Honeydew.WorkerGroupSupervisor do
   alias Honeydew.Processes
 
   def start_link([queue, opts]) do
-    DynamicSupervisor.start_link(__MODULE__, [queue, opts], name: Processes.process(queue, __MODULE__))
+    DynamicSupervisor.start_link(__MODULE__, [queue, opts],
+      name: Processes.process(queue, __MODULE__)
+    )
   end
 
   def init(extra_args) do
